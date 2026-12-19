@@ -1,6 +1,6 @@
 # JAMBO v0.2
 
-**A modular, policy-enforced security assessment framework.**
+**A modular, policy-enforced security assessment framework and security testing tool.**
 
 JAMBO v0.2 is the planned upgrade of the v0.1 Go foundation, implemented here as
 a dependency-light Python 3.12 framework (no Go toolchain is installed in this
