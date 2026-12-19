@@ -1,0 +1,84 @@
+# JAMBO v0.2 configuration
+# Copy to configs/jambo.yaml and edit. Authorized use only.
+
+version: 2
+
+execution:
+  # manual | supervised | automatic | owner_authorized
+  mode: supervised
+  # Owner kill switch. Disabled runs are denied and audited.
+  enabled: true
+  # Presence of this file blocks every new run until `jambo resume`.
+  stop_file: ./data/STOP
+  max_workers: 8
+  timeout_seconds: 10
+  rate_per_second: 4.0
+  stop_on_error: false
+
+scope:
+  # Domains, wildcard domains (*.example.com), IPs or CIDRs.
+  # An empty list denies every remote target unless --auto-scope is used.
+  include: []
+  # Exclusions always win, including subdomains.
+  exclude:
+    - localhost
+  allow_subdomains: true
+  allow_private_targets: false
+  auto_add_explicit_target: true
+
+policy:
+  require_authorization: true
+  allowed_operations:
+    - recon.dns
+    - recon.domain
+    - recon.tls
+    - network.connect
+    - defensive.host
+    - defensive.integrity
+    - defensive.events
+  # Operations that always need a recorded approval.
+  approval_required_for:
+    - network.connect
+    - defensive.events
+  owner_approvers:
+    - owner
+  max_approval_hours: 720
+  approval_store: ./data/approvals.json
+  # Supervised autonomy: routine work is automatic inside approved scope;
+  # sensitive work needs an approval; intrusive work needs an owner approval,
+  # evidence and a controlled environment; prohibited work is always denied.
+  impact_controls:
+    routine: auto
+    sensitive: approval
+    intrusive: explicit
+    prohibited: deny
+  controlled_environment: false
+  explicit_requires_owner: true
+  # Optional per-module owner overrides, e.g.
+  # network.connect.ports:
+  #   enabled: true
+  #   operations: [network.connect]
+  module_permissions: {}
+
+audit:
+  enabled: true
+  path: ./data/audit.jsonl
+  hash_chain: true
+  # Never execute a module if its decision cannot be logged.
+  fail_closed: true
+
+reporting:
+  output_dir: ./reports
+  formats:
+    - json
+    - markdown
+    - html
+
+modules:
+  dns_resolver: 1.1.1.1
+  max_ports: 200
+  max_banner_bytes: 512
+  max_ct_records: 25
+  integrity_paths:
+    - ./configs
+  integrity_manifest: ./data/integrity.json
