@@ -1,16 +1,16 @@
-# JAMBO v0.2
+# G-JAMBO
 
-**A modular, policy-enforced security assessment framework and security testing tool.**
+**JAMBO v0.2 - a modular, policy-enforced security assessment CLI.**
 
-JAMBO v0.2 is the planned upgrade of the v0.1 Go foundation, implemented here as
-a dependency-light Python 3.12 framework (no Go toolchain is installed in this
-workspace). The original `../Jambo` v1.1 desktop app and the `Jambo.zip`
-archive are preserved and untouched.
+G-JAMBO is the terminal interface for JAMBO, a Python 3.12 framework for
+authorized reconnaissance and local defensive checks. It combines explicit
+scope rules, impact-based approvals, owner controls, tamper-evident audit
+records, bounded module execution and report generation.
 
-> Authorized use only. Every built-in module is read-only reconnaissance or a
-> local configuration check. There is no exploitation, credential attack,
-> brute force, flooding or evasion. Every operation passes a scope check, a
-> policy check and an audited authorization decision before execution.
+> **Authorized use only.** JAMBO is not a full exploitation toolkit. It does
+> not implement exploits, credential attacks, arbitrary payloads, privilege
+> escalation, flooding or evasion. Its bounded active checks require
+> authorization and in-scope targets.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ python jambo.py --config configs\jambo.yaml run --target <authorized-domain> `
   -m recon.dns.records recon.domain.intel --dry-run
 ```
 
-If the preview is allowed, remove `--dry-run` to execute. The module contacts
+If the preview is allowed, remove `--dry-run` to execute. The modules contact
 DNS and the configured public RDAP/certificate-transparency services. Use
 `python jambo.py modules` to inspect other available checks first.
 
@@ -122,6 +122,8 @@ activity. Both are recorded in the hash-chained audit log.
 
 ## Modules (7)
 
+“Offensive” in the table means reconnaissance; it does not imply exploitation.
+
 | Key | Side | Impact | What it does |
 |---|---|---|---|
 | `recon.dns.records` | offensive | routine | A/AAAA/MX/NS/TXT/SOA/CNAME, DNSSEC and wildcard checks (UDP DNS, no target service contact) |
@@ -134,6 +136,10 @@ activity. Both are recorded in the hash-chained audit log.
 
 Plus the control plane itself: scope parsing, policy evaluation, approvals and
 audit (`control` side is reserved for future control modules).
+
+The file-integrity module creates its configured baseline manifest locally the
+first time it runs; later runs compare files against that manifest. It does not
+modify the files being measured.
 
 ## Audit integrity
 
@@ -174,8 +180,8 @@ JAMBO-v02/
 
 The ARTEX-CLI prototype had working system, project, scope, agent, tool, finding
 and report views. Its advanced offensive modules, orchestration and integrations
-were proposed — not working features. JAMBO will implement those ideas properly
-rather than claim they exist.
+were proposed — not working features. This roadmap records possible future
+directions, not promises that those features are implemented.
 
 | ARTEX idea | JAMBO treatment |
 |---|---|
@@ -190,17 +196,21 @@ rather than claim they exist.
 | Multi-agent orchestration | Task-scoped agents with their own permissions, limits and cancellation |
 | Digital forensics | Evidence hashing, metadata extraction and timeline already aligned with the audit chain |
 
-The "dangerous" capabilities are not disabled forever; they are **gated**. Every
-one must fit through the same controls already enforced here: scope, operation
-policy, impact class, approval, owner identity, rate/timeout/concurrency limits,
-emergency stop and immutable audit. Destructive or unrestricted operations are
-not supported.
+The roadmap is a list of ideas, not implemented capabilities. Any future
+validation feature would need to remain limited to explicitly authorized,
+controlled environments and the same scope, impact, approval, owner, rate,
+timeout, concurrency, emergency-stop and tamper-evident-audit controls.
+Unrestricted exploitation, credential attacks, evasion and destructive
+operations are out of scope.
 
 ## Safety boundary
 
-Same as v1.1: read-only checks, consent/authorization gate, scope validation,
-global rate limiter, bounded port list and short banners. Public passive
-sources (RDAP, certificate transparency) are contacted only from the relevant
-module and only for an in-scope domain. No credentials, payloads or data are
-collected from target systems. Owner-authorised mode removes repeated prompts
-inside an approved campaign; it does not remove the boundaries above.
+JAMBO enforces authorization, scope validation, a shared rate limiter, bounded
+ports, short banners, timeouts and an emergency stop. DNS/RDAP/certificate
+transparency queries are limited to their relevant modules and in-scope
+domains. The TCP module makes bounded connection checks and may send a minimal
+HTTP `HEAD` request to identify a banner; it does not send arbitrary payloads
+or credentials. Local defensive modules read host settings, logs and files;
+the integrity module writes only its local baseline manifest. Owner-authorized
+mode can reduce repeated prompts inside an approved engagement, but it does not
+remove scope, impact, audit or execution limits.
