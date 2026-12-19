@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import sys
 import unittest
@@ -43,8 +44,26 @@ def _print(message: str = "") -> None:
     print(message)
 
 
+def _paint(message: str, code: str, stream: Any = None) -> str:
+    output = stream if stream is not None else sys.stdout
+    if (
+        "NO_COLOR" in os.environ
+        or os.environ.get("TERM", "").lower() == "dumb"
+        or not output.isatty()
+    ):
+        return message
+    return f"\033[{code}m{message}\033[0m"
+
+
+def _header(section: str) -> None:
+    _print(_paint("  G-JAMBO", "1;36"))
+    _print(_paint(f"  {section.upper()} | Scoped security, authorized use only", "2;37"))
+    _print()
+
+
 def _warn(message: str) -> None:
-    print(f"[!] {message}", file=sys.stderr)
+    prefix = _paint("[!]", "1;33", sys.stderr)
+    print(f"{prefix} {message}", file=sys.stderr)
 
 
 def _parse_value(text: str) -> Any:
@@ -104,6 +123,7 @@ def build_components(args: argparse.Namespace) -> dict[str, Any]:
 # ------------------------------------------------------------------ commands
 
 def cmd_version(args: argparse.Namespace) -> int:
+    _header("Framework")
     _print(f"JAMBO {__version__}")
     _print("Modular security assessment framework - authorized use only.")
     _print("Built-in modules: " + str(len(build_registry().keys())))
@@ -116,6 +136,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     registry = components["registry"]
     audit = components["audit"]
     ok, errors = audit.verify()
+    _header("System doctor")
     _print(f"JAMBO {__version__}")
     _print(f"Runtime:            Python {platform.python_version()} ({sys.executable})")
     _print(f"OS / architecture:  {platform.platform()} / {platform.machine()}")
@@ -140,9 +161,13 @@ def cmd_modules(args: argparse.Namespace) -> int:
         passive=True if args.passive else False if args.active else None,
         text=args.text or "",
     )
+    _header("Module registry")
     _print(
-        f"{'KEY':<30}{'SIDE':<11}{'MODE':<9}{'IMPACT':<11}"
-        f"{'RISK':<9}{'OPERATION':<24}NAME"
+        _paint(
+            f"{'KEY':<30}{'SIDE':<11}{'MODE':<9}{'IMPACT':<11}"
+            f"{'RISK':<9}{'OPERATION':<24}NAME",
+            "1;36",
+        )
     )
     for spec in modules:
         _print(
@@ -270,14 +295,19 @@ def cmd_approve_revoke(args: argparse.Namespace) -> int:
 def _event(kind: str, payload: Any) -> None:
     if kind == "progress":
         index, total, name = payload
-        print(f"[progress] {index}/{total} {name}", file=sys.stderr)
+        tag = _paint("[progress]", "36", sys.stderr)
+        print(f"{tag} {index}/{total} {name}", file=sys.stderr)
     elif kind == "result":
+        color = "32" if payload.status == "ok" else "33"
+        tag = _paint("[result]", "36", sys.stderr)
+        status = _paint(f"{payload.status:<8}", color, sys.stderr)
         print(
-            f"[result]   {payload.key:<30} {payload.status:<8} "
+            f"{tag} {payload.key:<30} {status} "
             f"{len(payload.findings)} finding(s)", file=sys.stderr,
         )
     elif kind == "note":
-        print(f"[note]     {payload}", file=sys.stderr)
+        tag = _paint("[note]", "36", sys.stderr)
+        print(f"{tag} {payload}", file=sys.stderr)
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -295,8 +325,10 @@ def cmd_run(args: argparse.Namespace) -> int:
         auto_scope=args.auto_scope,
         ports=args.ports,
     )
-    _print(f"JAMBO {__version__} | mode={config.mode.value} | target={args.target}")
-    _print(f"Modules ({len(keys)}): " + ", ".join(keys))
+    if not args.json_only:
+        _header("Authorized assessment")
+        _print(f"JAMBO {__version__} | mode={config.mode.value} | target={args.target}")
+        _print(f"Modules ({len(keys)}): " + ", ".join(keys))
 
     if args.dry_run:
         auth: AuthorizationEngine = components["auth"]

@@ -70,6 +70,12 @@ empty; it does not bypass exclusions, private-target rules or authorization.
 
 ## Commands
 
+### Terminal styling
+
+The CLI uses a compact `G-JAMBO` header and color accents in interactive
+terminals. Set `NO_COLOR=1` to disable ANSI color; color is also omitted when
+output is redirected, keeping logs and machine-readable output clean.
+
 | Command | Purpose |
 |---|---|
 | `version` | Version and module count |
